@@ -1,4 +1,4 @@
-package com.ghbuilder.zrexpressa5duplicatefull;
+package com.ghbuilder.zrexpressa5duplicatefullapk;
 
 import android.app.Activity;
 import android.content.ActivityNotFoundException;
@@ -79,7 +79,7 @@ public class MainActivity extends Activity {
         web.setDownloadListener((url, userAgent, contentDisposition, mimeType, length) -> openExternal(url));
 
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
-        else web.loadUrl("file:///android_asset/site/zr_express_a5_duplicate_full.html");
+        else web.loadUrl("file:///android_asset/site/zr_express_a5_duplicate_full_apk.html");
     }
 
     private boolean handleUrl(String url) {

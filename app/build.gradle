@@ -3,11 +3,11 @@ plugins {
 }
 
 android {
-    namespace 'com.ghbuilder.zrexpressa5duplicatefull'
+    namespace 'com.ghbuilder.zrexpressa5duplicatefullapk'
     compileSdk 34
 
     defaultConfig {
-        applicationId 'com.ghbuilder.zrexpressa5duplicatefull'
+        applicationId 'com.ghbuilder.zrexpressa5duplicatefullapk'
         minSdk 21
         targetSdk 34
         versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1')

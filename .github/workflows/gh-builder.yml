@@ -19,7 +19,7 @@ jobs:
       - name: Collect
         run: |
           mkdir -p out
-          cp app/build/outputs/apk/release/*.apk "out/zr-express-a5-duplicate-full-${{ github.run_number }}.apk"
+          cp app/build/outputs/apk/release/*.apk "out/zr-express-a5-duplicate-full-apk-${{ github.run_number }}.apk"
       - uses: actions/upload-artifact@v4
         with:
           name: android-apk
