@@ -1,0 +1,1457 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>2 Copies - Bon de livraison ZR Express (A5)</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      max-width: 100%;
+      overflow-x: hidden;
+    }
+
+    body {
+      font-family: Arial, Helvetica, sans-serif;
+      background: #e9ecef;
+      color: #111;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    /* ================= شريط الأدوات ================= */
+    .toolbar {
+      direction: rtl;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      justify-content: center;
+      background: #fff;
+      padding: 8px 10px;
+      border-radius: 10px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+      width: 100%;
+      max-width: 920px;
+    }
+
+    .toolbar button {
+      border: 1px solid #111;
+      background: #111;
+      color: #fff;
+      padding: 9px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      min-height: 40px;
+      touch-action: manipulation;
+    }
+
+    .toolbar button.secondary {
+      background: #fff;
+      color: #111;
+    }
+
+    /* ================= لوحة التعديل (تُحدّث النسختين معاً فوراً) ================= */
+    .edit-panel {
+      direction: rtl;
+      display: none;
+      width: 100%;
+      max-width: 920px;
+      background: #fff;
+      border: 1px solid #ccc;
+      border-radius: 10px;
+      padding: 10px;
+      gap: 9px;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    }
+
+    .edit-panel.active {
+      display: grid;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .field label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #333;
+    }
+
+    .field input[type="text"],
+    .field input[type="number"] {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #bbb;
+      border-radius: 7px;
+      font-size: 16px;
+      direction: ltr;
+      text-align: left;
+      background: #fff;
+    }
+
+    .field input[type="file"] {
+      width: 100%;
+      padding: 6px;
+      border: 1px dashed #999;
+      border-radius: 7px;
+      font-size: 12.5px;
+      background: #fafafa;
+    }
+
+    .field input.ar {
+      direction: rtl;
+      text-align: right;
+    }
+
+    .mini-btn {
+      padding: 6px 9px;
+      font-size: 12px;
+      font-weight: 600;
+      border-radius: 6px;
+      border: 1px solid #555;
+      background: #f5f5f5;
+      color: #111;
+      cursor: pointer;
+      align-self: flex-start;
+      touch-action: manipulation;
+    }
+
+    /* ================= حاوية صفحة A5 بهوامش صغيرة جداً وملء كامل ================= */
+    .sheet-wrapper {
+      width: 100%;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      overflow: hidden;
+    }
+
+    .a5-scaler {
+      width: 1122px;
+      transform-origin: top center;
+      flex-shrink: 0;
+    }
+
+    /* نسبة A5 أفقية 210mm × 148mm بأدنى هوامش */
+    .a5-sheet {
+      width: 1122px;
+      height: 790px;
+      background: #ffffff;
+      padding: 6px;
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.14);
+      display: grid;
+      grid-template-columns: 1fr 8px 1fr;
+      align-items: stretch;
+    }
+
+    .cut-guide {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+    }
+
+    .cut-guide::before {
+      content: "";
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      border-left: 1px dashed #999;
+    }
+
+    .cut-icon {
+      background: #fff;
+      color: #666;
+      font-size: 10px;
+      padding: 2px 0;
+      z-index: 1;
+    }
+
+    /* ================= النسخة الواحدة من الفاتورة ================= */
+    .label-card {
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      border: 2px solid #111;
+      padding: 7px 9px;
+      overflow: hidden;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      gap: 6px;
+    }
+
+    /* ================= القسم العلوي ================= */
+    .top-section {
+      display: grid;
+      grid-template-columns: 152px 1fr 164px;
+      gap: 9px;
+      padding-bottom: 7px;
+      border-bottom: 2px solid #111;
+      align-items: start;
+    }
+
+    .qr-wrapper {
+      width: 150px;
+      height: 150px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #fff;
+      overflow: hidden;
+    }
+
+    .qr-wrapper canvas,
+    .qr-wrapper img {
+      width: 150px;
+      height: 150px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .client-info {
+      padding-top: 8px;
+      font-size: 13px;
+      line-height: 1.42;
+      color: #111;
+      min-width: 0;
+    }
+
+    .client-info p {
+      margin-bottom: 3px;
+      overflow-wrap: anywhere;
+    }
+
+    .client-info .lbl {
+      font-weight: 400;
+    }
+
+    .client-info .val {
+      font-weight: 700;
+    }
+
+    .right-header {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      font-size: 12px;
+      line-height: 1.35;
+      min-width: 0;
+    }
+
+    .zr-logo {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      margin-bottom: 5px;
+      align-self: flex-end;
+      height: 35px;
+      max-width: 164px;
+      overflow: hidden;
+    }
+
+    .zr-logo svg {
+      height: 34px;
+      width: auto;
+      display: block;
+    }
+
+    .zr-logo img {
+      max-height: 34px;
+      max-width: 162px;
+      object-fit: contain;
+      display: block;
+    }
+
+    .office-block {
+      margin-bottom: 3px;
+    }
+
+    .office-en {
+      font-weight: 400;
+    }
+
+    .office-en strong {
+      font-weight: 700;
+    }
+
+    .office-ar {
+      font-weight: 700;
+      font-size: 12.5px;
+      direction: rtl;
+      text-align: left;
+    }
+
+    .delivery-type {
+      margin-top: 4px;
+      font-size: 12.5px;
+    }
+
+    .delivery-type strong {
+      font-weight: 700;
+    }
+
+    /* ================= القسم الأوسط ================= */
+    .mid-section {
+      display: grid;
+      grid-template-columns: 34px 174px 1fr 46px;
+      border-bottom: 2px solid #111;
+      min-height: 0;
+      height: 100%;
+    }
+
+    .side-strip {
+      border-right: 1.5px solid #111;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 6px 0;
+    }
+
+    .side-strip span {
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      direction: rtl;
+    }
+
+    .details-col {
+      border-right: 1.5px solid #111;
+      padding: 6px 8px;
+      font-size: 12px;
+      line-height: 1.38;
+      min-width: 0;
+    }
+
+    .col-title {
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 7px;
+    }
+
+    .detail-row {
+      margin-bottom: 6px;
+      overflow-wrap: anywhere;
+    }
+
+    .detail-row .d-lbl {
+      display: block;
+      font-weight: 400;
+      color: #222;
+    }
+
+    .detail-row .d-val {
+      display: block;
+      font-weight: 700;
+      color: #111;
+    }
+
+    .product-col {
+      padding: 6px 10px;
+      font-size: 12.5px;
+      min-width: 0;
+    }
+
+    .product-val {
+      font-weight: 700;
+      font-size: 13px;
+      margin-top: 2px;
+      direction: rtl;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+
+    .qty-col {
+      padding: 6px 6px;
+      text-align: center;
+      font-size: 12.5px;
+    }
+
+    .qty-val {
+      font-weight: 700;
+      font-size: 13px;
+      margin-top: 2px;
+    }
+
+    /* ================= القسم السفلي ================= */
+    .bottom-section {
+      display: grid;
+      grid-template-columns: 152px minmax(0, 1fr);
+      gap: 9px;
+      padding-top: 2px;
+      align-items: stretch;
+    }
+
+    .wilaya-box {
+      border: 2px solid #111;
+      border-radius: 6px;
+      min-height: 142px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+      margin-top: 8px;
+    }
+
+    .wilaya-num {
+      font-size: 56px;
+      font-weight: 800;
+      line-height: 1;
+      color: #111;
+    }
+
+    .wilaya-name {
+      font-size: 17px;
+      font-weight: 600;
+      margin-top: 6px;
+      color: #111;
+    }
+
+    .bottom-right {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      min-height: 150px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .montant-block {
+      text-align: right;
+      padding-right: 4px;
+      margin-top: 4px;
+      max-width: 100%;
+    }
+
+    .montant-lbl {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      margin-bottom: 1px;
+    }
+
+    .montant-val {
+      display: inline-block;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.2px;
+      white-space: nowrap;
+      max-width: 100%;
+    }
+
+    .legal-barcode-row {
+      display: grid;
+      grid-template-columns: 104px minmax(0, 1fr);
+      gap: 9px;
+      align-items: end;
+      margin-top: auto;
+      min-width: 0;
+    }
+
+    .legal-text {
+      font-size: 9.5px;
+      line-height: 1.28;
+      color: #111;
+      text-align: left;
+      overflow-wrap: anywhere;
+    }
+
+    .barcode-block {
+      text-align: center;
+      padding-bottom: 2px;
+      min-width: 0;
+      overflow: hidden;
+    }
+
+    .barcode-bars {
+      height: 44px;
+      display: flex;
+      align-items: stretch;
+      justify-content: center;
+      margin-bottom: 3px;
+      overflow: hidden;
+    }
+
+    .barcode-bars canvas,
+    .barcode-bars img {
+      height: 44px;
+      max-width: 100%;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .barcode-code {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      white-space: nowrap;
+    }
+
+    /* ================= الهواتف ================= */
+    @media (max-width: 640px) {
+      body {
+        padding: 6px;
+        gap: 8px;
+      }
+      .toolbar {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 6px;
+        padding: 7px;
+      }
+      .toolbar button {
+        width: 100%;
+        padding: 8px 6px;
+        font-size: 12px;
+      }
+      .edit-panel {
+        grid-template-columns: 1fr;
+        padding: 8px;
+      }
+    }
+
+    /* ================= الطباعة على صفحة A5 بهوامش صغيرة جداً (1.5mm) ================= */
+    @page {
+      size: A5 landscape;
+      margin: 1.5mm;
+    }
+
+    @media print {
+      html, body {
+        width: 210mm;
+        height: 148mm;
+        background: #fff;
+        padding: 0;
+        margin: 0;
+        overflow: visible !important;
+      }
+      .toolbar,
+      .edit-panel {
+        display: none !important;
+      }
+      .sheet-wrapper {
+        width: 100% !important;
+        height: 100% !important;
+        overflow: visible !important;
+        display: block !important;
+      }
+      .a5-scaler {
+        transform: none !important;
+        width: 100% !important;
+        height: 100% !important;
+      }
+      .a5-sheet {
+        width: 100% !important;
+        height: 145mm !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        grid-template-columns: 1fr 2mm 1fr !important;
+      }
+      .label-card {
+        width: 100% !important;
+        height: 100% !important;
+        border: 1.8px solid #000 !important;
+        padding: 4px 6px !important;
+        gap: 4px !important;
+      }
+      .top-section {
+        grid-template-columns: 104px 1fr 116px !important;
+        gap: 6px !important;
+        padding-bottom: 4px !important;
+      }
+      .qr-wrapper,
+      .qr-wrapper canvas,
+      .qr-wrapper img {
+        width: 100px !important;
+        height: 100px !important;
+      }
+      .client-info {
+        padding-top: 2px !important;
+        font-size: 9.5px !important;
+        line-height: 1.3 !important;
+      }
+      .right-header {
+        font-size: 8.8px !important;
+        line-height: 1.25 !important;
+      }
+      .zr-logo {
+        height: 24px !important;
+        margin-bottom: 2px !important;
+      }
+      .zr-logo svg,
+      .zr-logo img {
+        max-height: 24px !important;
+      }
+      .office-ar {
+        font-size: 9px !important;
+      }
+      .delivery-type {
+        font-size: 9px !important;
+        margin-top: 2px !important;
+      }
+      .mid-section {
+        grid-template-columns: 24px 122px 1fr 32px !important;
+        min-height: 0 !important;
+        height: 100% !important;
+      }
+      .side-strip span {
+        font-size: 8.5px !important;
+      }
+      .details-col {
+        padding: 4px 5px !important;
+        font-size: 8.5px !important;
+        line-height: 1.25 !important;
+      }
+      .col-title {
+        font-size: 9.5px !important;
+        margin-bottom: 4px !important;
+      }
+      .detail-row {
+        margin-bottom: 3.5px !important;
+      }
+      .product-col,
+      .qty-col {
+        padding: 4px 6px !important;
+        font-size: 9px !important;
+      }
+      .product-val,
+      .qty-val {
+        font-size: 9.5px !important;
+      }
+      .bottom-section {
+        grid-template-columns: 104px minmax(0, 1fr) !important;
+        gap: 6px !important;
+        padding-top: 2px !important;
+      }
+      .wilaya-box {
+        min-height: 94px !important;
+        margin-top: 3px !important;
+        padding: 4px !important;
+      }
+      .wilaya-num {
+        font-size: 38px !important;
+      }
+      .wilaya-name {
+        font-size: 12px !important;
+        margin-top: 2px !important;
+      }
+      .bottom-right {
+        min-height: 98px !important;
+      }
+      .montant-block {
+        margin-top: 1px !important;
+      }
+      .montant-lbl {
+        font-size: 9px !important;
+      }
+      .montant-val {
+        font-size: 17px !important;
+      }
+      .legal-barcode-row {
+        grid-template-columns: 74px minmax(0, 1fr) !important;
+        gap: 6px !important;
+      }
+      .legal-text {
+        font-size: 6.8px !important;
+        line-height: 1.2 !important;
+      }
+      .barcode-bars,
+      .barcode-bars canvas,
+      .barcode-bars img {
+        height: 30px !important;
+      }
+      .barcode-code {
+        font-size: 8.5px !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="toolbar">
+    <button onclick="window.print()">🖨️ طباعة نسختين A5</button>
+    <button class="secondary" onclick="toggleEdit()">✏️ تعديل الفاتورة</button>
+    <button class="secondary" onclick="generateNewTrackingBarcode()">🔄 باركود و QR جديد</button>
+    <button class="secondary" onclick="resetDefaults()">↺ استرجاع الافتراضي</button>
+  </div>
+
+  <div class="edit-panel active" id="editPanel">
+    <div class="field">
+      <label>توليد تلقائي لـ QR Code و Barcode</label>
+      <button type="button" class="mini-btn" onclick="generateNewTrackingBarcode()">⚡ توليد رقم ورموز جديدة تلقائياً</button>
+    </div>
+    <div class="field">
+      <label>تغيير اللوغو (صورة من الجهاز)</label>
+      <input id="in-logo-file" type="file" accept="image/*" onchange="handleCustomImage(event, 'logo')" />
+      <button type="button" class="mini-btn" onclick="clearCustomImage('logo')">استرجاع لوغو ZR الافتراضي</button>
+    </div>
+    <div class="field">
+      <label>رفع صورة باركود يدوية (اختياري)</label>
+      <input id="in-barcode-file" type="file" accept="image/*" onchange="handleCustomImage(event, 'barcode')" />
+      <button type="button" class="mini-btn" onclick="clearCustomImage('barcode')">استخدام الباركود التلقائي</button>
+    </div>
+    <div class="field">
+      <label>رفع صورة QR Code يدوية (اختياري)</label>
+      <input id="in-qr-file" type="file" accept="image/*" onchange="handleCustomImage(event, 'qr')" />
+      <button type="button" class="mini-btn" onclick="clearCustomImage('qr')">استخدام QR Code التلقائي</button>
+    </div>
+    <div class="field">
+      <label>العميل (Client)</label>
+      <input id="in-client" class="ar" type="text" oninput="syncData(false)" />
+    </div>
+    <div class="field">
+      <label>رقم الهاتف (N° Tél)</label>
+      <input id="in-tel" type="text" inputmode="tel" oninput="syncData(false)" />
+    </div>
+    <div class="field">
+      <label>العنوان (Adresse)</label>
+      <input id="in-address" type="text" oninput="syncData(false)" />
+    </div>
+    <div class="field">
+      <label>Bureau départ</label>
+      <input id="in-dep-en" type="text" oninput="syncData(false)" />
+    </div>
+    <div class="field">
+      <label>مكتب الانطلاق بالعربية</label>
+      <input id="in-dep-ar" class="ar" type="text" oninput="syncData(false)" />
+    </div>
+    <div class="field">
+      <label>Bureau livraison</label>
+      <input id="in-liv-en" type="text" oninput="syncData(false)" />
+    </div>
+    <div class="field">
+      <label>مكتب التسليم بالعربية</label>
+      <input id="in-liv-ar" class="ar" type="text" oninput="syncData(false)" />
+    </div>
+    <div class="field">
+      <label>Type livraison</label>
+      <input id="in-type" type="text" oninput="syncData(false)" />
+    </div>
+    <div class="field">
+      <label>Numéro de suivi</label>
+      <input id="in-tracking" type="text" oninput="syncData(false)" />
+    </div>
+    <div class="field">
+      <label>E-commerçant</label>
+      <input id="in-merchant" type="text" oninput="syncData(false)" />
+    </div>
+    <div class="field">
+      <label>N° Tél. après-vente</label>
+      <input id="in-aftersale" type="text" inputmode="tel" oninput="syncData(false)" />
+    </div>
+    <div class="field">
+      <label>Date de la commande</label>
+      <input id="in-date" type="text" oninput="syncData(false)" />
+    </div>
+    <div class="field">
+      <label>Produit</label>
+      <input id="in-product" class="ar" type="text" oninput="syncData(false)" />
+    </div>
+    <div class="field">
+      <label>الكمية (Qté)</label>
+      <input id="in-qty" type="number" inputmode="numeric" min="1" step="1" oninput="syncData(true)" />
+    </div>
+    <div class="field">
+      <label>سعر الوحدة (DA)</label>
+      <input id="in-price" type="number" inputmode="numeric" min="0" step="1" oninput="syncData(true)" />
+    </div>
+    <div class="field">
+      <label>المجموع النهائي (Montant)</label>
+      <input id="in-amount" type="text" oninput="syncData(false)" />
+    </div>
+    <div class="field">
+      <label>رقم الولاية واسمها</label>
+      <input id="in-wilaya" type="text" oninput="syncData(false)" />
+    </div>
+  </div>
+
+  <!-- صفحة A5 أفقية تحتوي على نسختين متطابقتين من الفاتورة تملآن الصفحة بهوامش صغيرة جداً -->
+  <div class="sheet-wrapper" id="sheetWrapper">
+    <div class="a5-scaler" id="a5Scaler">
+      <div class="a5-sheet" id="a5Sheet">
+        <!-- النسخة 1 -->
+        <div class="label-card" data-copy="0">
+          <div class="top-section">
+            <div class="qr-wrapper">
+              <canvas class="qr-canvas" width="150" height="150"></canvas>
+              <img class="qr-custom-img" alt="QR" style="display:none;" />
+            </div>
+
+            <div class="client-info">
+              <p><span class="lbl">Client: </span><span class="val out-client"></span></p>
+              <p><span class="lbl">N° Tél: </span><span class="val out-tel"></span></p>
+              <p><span class="lbl">Adresse: </span><span class="val out-address"></span></p>
+            </div>
+
+            <div class="right-header">
+              <div class="zr-logo">
+                <svg class="default-logo-svg" viewBox="0 0 210 54" xmlns="http://www.w3.org/2000/svg">
+                  <text x="82" y="16" font-family="Arial, sans-serif" font-size="14" font-weight="800" fill="#111">البريد السريع</text>
+                  <polygon points="10,12 44,12 24,44 10,44 26,20 10,20" fill="none" stroke="#111" stroke-width="2.5"/>
+                  <path d="M46,12 H66 C73,12 76,16 74,22 C72,27 67,29 62,30 L72,44 H60 L51,31 H45 L41,44 H32 L46,12 Z M50,24 H59 C62,24 64,22 65,20 C65,18 63,17 60,17 H53 L50,24 Z" fill="none" stroke="#111" stroke-width="2.2"/>
+                  <text x="76" y="43" font-family="Arial Black, Arial, sans-serif" font-size="25" font-weight="900" fill="#111" letter-spacing="-0.5">EXPRESS</text>
+                </svg>
+                <img class="custom-logo-img" alt="Logo" style="display:none;" />
+              </div>
+
+              <div class="office-block">
+                <div class="office-en">Bureau départ: <strong class="out-dep-en"></strong></div>
+                <div class="office-ar out-dep-ar"></div>
+              </div>
+
+              <div class="office-block">
+                <div class="office-en">Bureau livraison: <strong class="out-liv-en"></strong></div>
+                <div class="office-ar out-liv-ar"></div>
+              </div>
+
+              <div class="delivery-type">Type livraison: <strong class="out-type"></strong></div>
+            </div>
+          </div>
+
+          <div class="mid-section">
+            <div class="side-strip">
+              <span class="out-side"></span>
+            </div>
+
+            <div class="details-col">
+              <div class="col-title">Détails de la commande</div>
+              <div class="detail-row">
+                <span class="d-lbl">Numéro de suivi:</span>
+                <span class="d-val out-tracking"></span>
+              </div>
+              <div class="detail-row">
+                <span class="d-lbl">Suivi personnalisé:</span>
+                <span class="d-val">--</span>
+              </div>
+              <div class="detail-row">
+                <span class="d-lbl">E-commerçant:</span>
+                <span class="d-val out-merchant"></span>
+              </div>
+              <div class="detail-row">
+                <span class="d-lbl">N° Tél. après-vente:</span>
+                <span class="d-val out-aftersale"></span>
+              </div>
+              <div class="detail-row">
+                <span class="d-lbl">Date de la commande:</span>
+                <span class="d-val out-date"></span>
+              </div>
+              <div class="detail-row">
+                <span class="d-lbl">Description:</span>
+                <span class="d-val">--</span>
+              </div>
+            </div>
+
+            <div class="product-col">
+              <div class="col-title">Produit</div>
+              <div class="product-val out-product"></div>
+            </div>
+
+            <div class="qty-col">
+              <div class="col-title">Qté</div>
+              <div class="qty-val out-qty"></div>
+            </div>
+          </div>
+
+          <div class="bottom-section">
+            <div class="wilaya-box">
+              <div class="wilaya-num out-wilaya-num"></div>
+              <div class="wilaya-name out-wilaya-name"></div>
+            </div>
+
+            <div class="bottom-right">
+              <div class="montant-block">
+                <span class="montant-lbl">Montant</span>
+                <span class="montant-val out-amount"></span>
+              </div>
+
+              <div class="legal-barcode-row">
+                <div class="legal-text">
+                  L'expéditeur est seul responsable du contenu du colis. En le confiant à ZR Express, il certifie que ce contenu respecte les conditions d'expédition définies par ZR Express.
+                </div>
+
+                <div class="barcode-block">
+                  <div class="barcode-bars"></div>
+                  <div class="barcode-code"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- فاصل رفيع للقص -->
+        <div class="cut-guide">
+          <span class="cut-icon">✂</span>
+        </div>
+
+        <!-- النسخة 2 (مطابقة تماماً للنسخة 1) -->
+        <div class="label-card" data-copy="1">
+          <div class="top-section">
+            <div class="qr-wrapper">
+              <canvas class="qr-canvas" width="150" height="150"></canvas>
+              <img class="qr-custom-img" alt="QR" style="display:none;" />
+            </div>
+
+            <div class="client-info">
+              <p><span class="lbl">Client: </span><span class="val out-client"></span></p>
+              <p><span class="lbl">N° Tél: </span><span class="val out-tel"></span></p>
+              <p><span class="lbl">Adresse: </span><span class="val out-address"></span></p>
+            </div>
+
+            <div class="right-header">
+              <div class="zr-logo">
+                <svg class="default-logo-svg" viewBox="0 0 210 54" xmlns="http://www.w3.org/2000/svg">
+                  <text x="82" y="16" font-family="Arial, sans-serif" font-size="14" font-weight="800" fill="#111">البريد السريع</text>
+                  <polygon points="10,12 44,12 24,44 10,44 26,20 10,20" fill="none" stroke="#111" stroke-width="2.5"/>
+                  <path d="M46,12 H66 C73,12 76,16 74,22 C72,27 67,29 62,30 L72,44 H60 L51,31 H45 L41,44 H32 L46,12 Z M50,24 H59 C62,24 64,22 65,20 C65,18 63,17 60,17 H53 L50,24 Z" fill="none" stroke="#111" stroke-width="2.2"/>
+                  <text x="76" y="43" font-family="Arial Black, Arial, sans-serif" font-size="25" font-weight="900" fill="#111" letter-spacing="-0.5">EXPRESS</text>
+                </svg>
+                <img class="custom-logo-img" alt="Logo" style="display:none;" />
+              </div>
+
+              <div class="office-block">
+                <div class="office-en">Bureau départ: <strong class="out-dep-en"></strong></div>
+                <div class="office-ar out-dep-ar"></div>
+              </div>
+
+              <div class="office-block">
+                <div class="office-en">Bureau livraison: <strong class="out-liv-en"></strong></div>
+                <div class="office-ar out-liv-ar"></div>
+              </div>
+
+              <div class="delivery-type">Type livraison: <strong class="out-type"></strong></div>
+            </div>
+          </div>
+
+          <div class="mid-section">
+            <div class="side-strip">
+              <span class="out-side"></span>
+            </div>
+
+            <div class="details-col">
+              <div class="col-title">Détails de la commande</div>
+              <div class="detail-row">
+                <span class="d-lbl">Numéro de suivi:</span>
+                <span class="d-val out-tracking"></span>
+              </div>
+              <div class="detail-row">
+                <span class="d-lbl">Suivi personnalisé:</span>
+                <span class="d-val">--</span>
+              </div>
+              <div class="detail-row">
+                <span class="d-lbl">E-commerçant:</span>
+                <span class="d-val out-merchant"></span>
+              </div>
+              <div class="detail-row">
+                <span class="d-lbl">N° Tél. après-vente:</span>
+                <span class="d-val out-aftersale"></span>
+              </div>
+              <div class="detail-row">
+                <span class="d-lbl">Date de la commande:</span>
+                <span class="d-val out-date"></span>
+              </div>
+              <div class="detail-row">
+                <span class="d-lbl">Description:</span>
+                <span class="d-val">--</span>
+              </div>
+            </div>
+
+            <div class="product-col">
+              <div class="col-title">Produit</div>
+              <div class="product-val out-product"></div>
+            </div>
+
+            <div class="qty-col">
+              <div class="col-title">Qté</div>
+              <div class="qty-val out-qty"></div>
+            </div>
+          </div>
+
+          <div class="bottom-section">
+            <div class="wilaya-box">
+              <div class="wilaya-num out-wilaya-num"></div>
+              <div class="wilaya-name out-wilaya-name"></div>
+            </div>
+
+            <div class="bottom-right">
+              <div class="montant-block">
+                <span class="montant-lbl">Montant</span>
+                <span class="montant-val out-amount"></span>
+              </div>
+
+              <div class="legal-barcode-row">
+                <div class="legal-text">
+                  L'expéditeur est seul responsable du contenu du colis. En le confiant à ZR Express, il certifie que ce contenu respecte les conditions d'expédition définies par ZR Express.
+                </div>
+
+                <div class="barcode-block">
+                  <div class="barcode-bars"></div>
+                  <div class="barcode-code"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const defaultData = {
+      client: "سليم بوزناد",
+      tel: "0661 17 32 56",
+      address: "Cité Somacob, 06000, Bejaia, Bejaia",
+      depEn: "Hub Lidou",
+      depAr: "مكتب برج الكيفان 16",
+      livEn: "Hub Bejaia",
+      livAr: "مكتب بجاية 06",
+      type: "SD",
+      tracking: "06-DBAUE0O85J-ZR",
+      merchant: "MARKT CONFIDET 16",
+      aftersale: "0556 62 42 57",
+      date: "13/12/2026",
+      product: "أطفال - بدون قفازات soc box",
+      qty: 1,
+      price: 3700,
+      amount: "3 700 DA",
+      wilayaNum: "6",
+      wilayaName: "Bejaia"
+    };
+
+    const customImages = {
+      logo: null,
+      barcode: null,
+      qr: null
+    };
+
+    const CODE128B_PATTERNS = [
+      "11011001100","11001101100","11001100110","10010011000","10010001100","10001001100",
+      "10011001000","10011000100","10001100100","11001001000","11001000100","11000100100",
+      "10110011100","10011011100","10011001110","10111001100","10011101100","10011100110",
+      "11001110010","11001011100","11001001110","11011100100","11001110100","11101101110",
+      "11101001100","11100101100","11100100110","11101100100","11100110100","11100110010",
+      "11011011000","11011000110","11000110110","10100011000","10001011000","10001000110",
+      "10110001000","10001101000","10001100010","11010001000","11000101000","11000100010",
+      "10110111000","10110001110","10001101110","10111011000","10111000110","10001110110",
+      "11101110110","11010001110","11000101110","11011101000","11011100010","11011101110",
+      "11101011000","11101000110","11100010110","11101101000","11101100010","11100011010",
+      "11101111010","11001000010","11110001010","10100110000","10100001100","10010110000",
+      "10010000110","10000101100","10000100110","10110010000","10110000100","10011010000",
+      "10011000010","10000110100","10000110010","11000010010","11001010000","11110111010",
+      "11000010100","10001111010","10100111100","10010111100","10010011110","10111100100",
+      "10011110100","10011110010","11110100100","11110010100","11110010010","11011011110",
+      "11011110110","11110110110","10101111000","10100011110","10001011110","10111101000",
+      "10111100010","11110101000","11110100010","10111011110","10111101110","11101011110",
+      "11110101110","11010000100","11010010000","11010011100","1100011101011"
+    ];
+    const START_B = 104;
+    const STOP_CODE = 106;
+
+    const inputs = {
+      client: document.getElementById("in-client"),
+      tel: document.getElementById("in-tel"),
+      address: document.getElementById("in-address"),
+      depEn: document.getElementById("in-dep-en"),
+      depAr: document.getElementById("in-dep-ar"),
+      livEn: document.getElementById("in-liv-en"),
+      livAr: document.getElementById("in-liv-ar"),
+      type: document.getElementById("in-type"),
+      tracking: document.getElementById("in-tracking"),
+      merchant: document.getElementById("in-merchant"),
+      aftersale: document.getElementById("in-aftersale"),
+      date: document.getElementById("in-date"),
+      product: document.getElementById("in-product"),
+      qty: document.getElementById("in-qty"),
+      price: document.getElementById("in-price"),
+      amount: document.getElementById("in-amount"),
+      wilaya: document.getElementById("in-wilaya")
+    };
+
+    function fitSheetToScreen() {
+      const wrapper = document.getElementById("sheetWrapper");
+      const scaler = document.getElementById("a5Scaler");
+      const sheet = document.getElementById("a5Sheet");
+      if (!wrapper || !scaler || !sheet) return;
+
+      const availableWidth = wrapper.clientWidth;
+      const baseWidth = 1122;
+      const scale = availableWidth < baseWidth ? (availableWidth / baseWidth) : 1;
+
+      scaler.style.transform = `scale(${scale})`;
+      const naturalHeight = sheet.offsetHeight;
+      wrapper.style.height = `${Math.ceil(naturalHeight * scale) + 4}px`;
+    }
+
+    window.addEventListener("resize", fitSheetToScreen);
+    window.addEventListener("orientationchange", () => setTimeout(fitSheetToScreen, 120));
+
+    function formatDA(num) {
+      const val = Math.round(Number(num) || 0);
+      return val.toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " DA";
+    }
+
+    function loadIntoInputs(data) {
+      inputs.client.value = data.client;
+      inputs.tel.value = data.tel;
+      inputs.address.value = data.address;
+      inputs.depEn.value = data.depEn;
+      inputs.depAr.value = data.depAr;
+      inputs.livEn.value = data.livEn;
+      inputs.livAr.value = data.livAr;
+      inputs.type.value = data.type;
+      inputs.tracking.value = data.tracking;
+      inputs.merchant.value = data.merchant;
+      inputs.aftersale.value = data.aftersale;
+      inputs.date.value = data.date;
+      inputs.product.value = data.product;
+      inputs.qty.value = data.qty;
+      inputs.price.value = data.price;
+      inputs.amount.value = data.amount;
+      inputs.wilaya.value = `${data.wilayaNum} - ${data.wilayaName}`;
+    }
+
+    function generateNewTrackingBarcode() {
+      const rawW = inputs.wilaya.value.trim();
+      const m = rawW.match(/^(\d+)/);
+      const wCode = (m ? m[1] : "06").padStart(2, "0");
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      let mid = "";
+      for (let i = 0; i < 9; i++) {
+        mid += chars.charAt(Math.floor(Math.random() * chars.length));
+      }
+      inputs.tracking.value = `${wCode}-${mid}-ZR`;
+      clearCustomImage("barcode");
+      clearCustomImage("qr");
+      syncData(false);
+    }
+
+    function handleCustomImage(event, type) {
+      const file = event.target.files && event.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        customImages[type] = e.target.result;
+        applyCustomVisuals();
+        syncData(false);
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function clearCustomImage(type) {
+      customImages[type] = null;
+      if (type === "logo") document.getElementById("in-logo-file").value = "";
+      if (type === "barcode") document.getElementById("in-barcode-file").value = "";
+      if (type === "qr") document.getElementById("in-qr-file").value = "";
+      applyCustomVisuals();
+      syncData(false);
+    }
+
+    function applyCustomVisuals() {
+      document.querySelectorAll(".default-logo-svg").forEach(svgEl => {
+        svgEl.style.display = customImages.logo ? "none" : "block";
+      });
+      document.querySelectorAll(".custom-logo-img").forEach(logoImg => {
+        if (customImages.logo) {
+          logoImg.src = customImages.logo;
+          logoImg.style.display = "block";
+        } else {
+          logoImg.style.display = "none";
+        }
+      });
+
+      document.querySelectorAll(".label-card").forEach(card => {
+        const qrCanvas = card.querySelector(".qr-canvas");
+        const qrImg = card.querySelector(".qr-custom-img");
+        if (customImages.qr) {
+          qrCanvas.style.display = "none";
+          qrImg.src = customImages.qr;
+          qrImg.style.display = "block";
+        } else {
+          qrCanvas.style.display = "block";
+          qrImg.style.display = "none";
+        }
+      });
+    }
+
+    function generateQRMatrix(payload) {
+      const size = 25;
+      const matrix = Array.from({ length: size }, () => Array(size).fill(null));
+      const reserved = Array.from({ length: size }, () => Array(size).fill(false));
+
+      const placeFinder = (r0, c0) => {
+        for (let r = -1; r <= 7; r++) {
+          for (let c = -1; c <= 7; c++) {
+            const rr = r0 + r;
+            const cc = c0 + c;
+            if (rr < 0 || rr >= size || cc < 0 || cc >= size) continue;
+            const onBorder = r === 0 || r === 6 || c === 0 || c === 6;
+            const inCenter = r >= 2 && r <= 4 && c >= 2 && c <= 4;
+            matrix[rr][cc] = (onBorder || inCenter) ? 1 : 0;
+            reserved[rr][cc] = true;
+          }
+        }
+      };
+
+      placeFinder(0, 0);
+      placeFinder(0, size - 7);
+      placeFinder(size - 7, 0);
+
+      for (let r = -2; r <= 2; r++) {
+        for (let c = -2; c <= 2; c++) {
+          const rr = 18 + r;
+          const cc = 18 + c;
+          const v = (Math.abs(r) === 2 || Math.abs(c) === 2 || (r === 0 && c === 0)) ? 1 : 0;
+          matrix[rr][cc] = v;
+          reserved[rr][cc] = true;
+        }
+      }
+
+      for (let i = 8; i < size - 8; i++) {
+        const bit = i % 2 === 0 ? 1 : 0;
+        if (!reserved[6][i]) {
+          matrix[6][i] = bit;
+          reserved[6][i] = true;
+        }
+        if (!reserved[i][6]) {
+          matrix[i][6] = bit;
+          reserved[i][6] = true;
+        }
+      }
+
+      matrix[size - 8][8] = 1;
+      reserved[size - 8][8] = true;
+
+      for (let i = 0; i < 9; i++) {
+        if (i !== 6) {
+          reserved[8][i] = true;
+          reserved[i][8] = true;
+        }
+      }
+      for (let i = 0; i < 8; i++) {
+        reserved[8][size - 1 - i] = true;
+        reserved[size - 1 - i][8] = true;
+      }
+
+      const bytes = [];
+      for (let i = 0; i < payload.length; i++) {
+        bytes.push(payload.charCodeAt(i) & 0xff);
+      }
+      const bits = [];
+      const pushBits = (val, len) => {
+        for (let b = len - 1; b >= 0; b--) {
+          bits.push((val >> b) & 1);
+        }
+      };
+
+      pushBits(0b0100, 4);
+      pushBits(Math.min(bytes.length, 255), 8);
+      for (const byte of bytes.slice(0, 32)) {
+        pushBits(byte, 8);
+      }
+      const padBytes = [0xec, 0x11];
+      let pIdx = 0;
+      while (bits.length < 272) {
+        pushBits(padBytes[pIdx % 2], 8);
+        pIdx++;
+      }
+
+      let bitIdx = 0;
+      let upward = true;
+      for (let col = size - 1; col > 0; col -= 2) {
+        if (col === 6) col = 5;
+        for (let step = 0; step < size; step++) {
+          const row = upward ? (size - 1 - step) : step;
+          for (let cOff = 0; cOff < 2; cOff++) {
+            const c = col - cOff;
+            if (!reserved[row][c]) {
+              const rawBit = bits[bitIdx % bits.length];
+              const masked = ((row + col) % 2 === 0) ? (rawBit ^ 1) : rawBit;
+              matrix[row][c] = masked;
+              bitIdx++;
+            }
+          }
+        }
+        upward = !upward;
+      }
+
+      const fmtBits = [1,0,1,0,1,0,0,0,0,0,1,0,0,1,0];
+      const topLeftCoords = [
+        [0,8],[1,8],[2,8],[3,8],[4,8],[5,8],[7,8],[8,8],
+        [8,7],[8,5],[8,4],[8,3],[8,2],[8,1],[8,0]
+      ];
+      for (let i = 0; i < 15; i++) {
+        const [r, c] = topLeftCoords[i];
+        matrix[r][c] = fmtBits[i];
+      }
+      for (let i = 0; i < 8; i++) {
+        matrix[8][size - 1 - i] = fmtBits[i];
+      }
+      for (let i = 8; i < 15; i++) {
+        matrix[size - 15 + i][8] = fmtBits[i];
+      }
+
+      return matrix;
+    }
+
+    function drawQRAll(seedText) {
+      if (customImages.qr) return;
+      const matrix = generateQRMatrix(seedText || "06-DBAUE0O85J-ZR");
+      const size = matrix.length;
+      const quiet = 1;
+      const total = size + quiet * 2;
+
+      document.querySelectorAll(".qr-canvas").forEach(canvas => {
+        const ctx = canvas.getContext("2d");
+        const cell = canvas.width / total;
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "#111111";
+        for (let r = 0; r < size; r++) {
+          for (let c = 0; c < size; c++) {
+            if (matrix[r][c] === 1) {
+              ctx.fillRect(
+                (c + quiet) * cell,
+                (r + quiet) * cell,
+                Math.ceil(cell),
+                Math.ceil(cell)
+              );
+            }
+          }
+        }
+      });
+    }
+
+    function buildCode128Bits(text) {
+      const codes = [START_B];
+      let checksum = START_B;
+      for (let i = 0; i < text.length; i++) {
+        let code = text.charCodeAt(i) - 32;
+        if (code < 0 || code > 94) code = 0;
+        codes.push(code);
+        checksum += code * (i + 1);
+      }
+      codes.push(checksum % 103);
+      codes.push(STOP_CODE);
+      return codes.map(c => CODE128B_PATTERNS[c]).join("");
+    }
+
+    function drawBarcodeAll(text) {
+      const cleanText = (text || "06-DBAUE0O85J-ZR").trim();
+      const bits = buildCode128Bits(cleanText);
+
+      document.querySelectorAll(".label-card").forEach(card => {
+        const container = card.querySelector(".barcode-bars");
+        const codeEl = card.querySelector(".barcode-code");
+        codeEl.textContent = cleanText;
+
+        if (customImages.barcode) {
+          container.innerHTML = `<img src="${customImages.barcode}" alt="Barcode" />`;
+          return;
+        }
+
+        const canvas = document.createElement("canvas");
+        canvas.width = 240;
+        canvas.height = 44;
+        container.innerHTML = "";
+        container.appendChild(canvas);
+
+        const ctx = canvas.getContext("2d");
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        const padX = 10;
+        const usableW = canvas.width - padX * 2;
+        const moduleW = usableW / bits.length;
+
+        ctx.fillStyle = "#111111";
+        for (let i = 0; i < bits.length; i++) {
+          if (bits[i] === "1") {
+            const x = padX + i * moduleW;
+            ctx.fillRect(x, 2, Math.max(1, moduleW * 0.96), canvas.height - 4);
+          }
+        }
+      });
+    }
+
+    function setClassText(selector, value) {
+      document.querySelectorAll(selector).forEach(el => {
+        el.textContent = value;
+      });
+    }
+
+    function syncData(recalc = false) {
+      if (recalc) {
+        const q = parseFloat(inputs.qty.value) || 0;
+        const p = parseFloat(inputs.price.value) || 0;
+        inputs.amount.value = formatDA(q * p);
+      }
+
+      setClassText(".out-client", inputs.client.value);
+      setClassText(".out-tel", inputs.tel.value);
+      setClassText(".out-address", inputs.address.value);
+      setClassText(".out-dep-en", inputs.depEn.value);
+      setClassText(".out-dep-ar", inputs.depAr.value);
+      setClassText(".out-liv-en", inputs.livEn.value);
+      setClassText(".out-liv-ar", inputs.livAr.value);
+      setClassText(".out-type", inputs.type.value);
+      setClassText(".out-tracking", inputs.tracking.value);
+      setClassText(".out-merchant", inputs.merchant.value);
+      setClassText(".out-aftersale", inputs.aftersale.value);
+      setClassText(".out-date", inputs.date.value);
+      setClassText(".out-product", inputs.product.value);
+      setClassText(".out-qty", inputs.qty.value);
+      setClassText(".out-amount", inputs.amount.value);
+
+      const rawW = inputs.wilaya.value.trim();
+      const m = rawW.match(/^(\d+)\s*[-–]?\s*(.*)$/);
+      const wNum = m ? m[1] : rawW;
+      const wName = m && m[2] ? m[2] : "";
+      setClassText(".out-wilaya-num", wNum);
+      setClassText(".out-wilaya-name", wName);
+
+      setClassText(".out-side", `${inputs.type.value || "SD"} / ${wNum || "06"} / مكتب بجاية / STD`);
+
+      const qrPayload = `${inputs.tracking.value}|${inputs.client.value}|${inputs.tel.value}|${inputs.amount.value}`;
+      drawQRAll(qrPayload);
+      drawBarcodeAll(inputs.tracking.value || "06-DBAUE0O85J-ZR");
+      fitSheetToScreen();
+    }
+
+    function toggleEdit() {
+      document.getElementById("editPanel").classList.toggle("active");
+      fitSheetToScreen();
+    }
+
+    function resetDefaults() {
+      loadIntoInputs(defaultData);
+      clearCustomImage("logo");
+      clearCustomImage("barcode");
+      clearCustomImage("qr");
+      syncData(false);
+    }
+
+    loadIntoInputs(defaultData);
+    applyCustomVisuals();
+    syncData(false);
+  </script>
+</body>
+</html>
