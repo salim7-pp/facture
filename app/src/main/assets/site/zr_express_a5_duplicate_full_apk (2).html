@@ -712,6 +712,7 @@
     <button type="button" class="secondary" onclick="openPrintableSnapshot()">📄 معاينة / حفظ PDF</button>
     <button type="button" class="secondary" onclick="toggleEdit()">✏️ تعديل الفاتورة</button>
     <button type="button" class="secondary" onclick="generateNewTrackingBarcode()">🔄 باركود و QR جديد</button>
+    <button type="button" class="secondary" onclick="saveCurrentInvoiceFile()">💾 حفظ ملف</button>
     <button type="button" class="secondary" onclick="resetDefaults()">↺ استرجاع الافتراضي</button>
   </div>
 
@@ -1184,7 +1185,9 @@
         .map(s => s.textContent || "")
         .join("\n");
 
-      return "<!DOCTYPE html>\n<html lang=\"fr\">\n<head>\n<meta charset=\"UTF-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n<title>Bon de livraison ZR Express - A5 (2 Copies)</title>\n<style>\n" + printStyles + "\nbody { background: #fff !important; padding: 0 !important; margin: 0 !important; display: block !important; }\n.apk-bar { direction: rtl; display: flex; gap: 8px; justify-content: center; padding: 8px; background: #f4f5f7; border-bottom: 1px solid #ccc; }\n.apk-bar button { padding: 8px 14px; border-radius: 7px; border: 1px solid #111; background: #111; color: #fff; font-weight: 700; cursor: pointer; }\n.apk-bar button.sec { background: #fff; color: #111; }\n.a5-sheet { width: 210mm !important; height: 145mm !important; margin: 1.5mm auto !important; padding: 0 !important; box-shadow: none !important; grid-template-columns: 1fr 2mm 1fr !important; }\n@media print { .apk-bar { display: none !important; } }\n</style>\n</head>\n<body>\n<div class=\"apk-bar\"><button type=\"button\" onclick=\"window.print()\">🖨️ طباعة الآن</button><button type=\"button\" class=\"sec\" onclick=\"window.close()\">إغلاق المعاينة</button></div>\n" + sheetClone.outerHTML + "\n</body>\n</html>";
+      const trackingSafe = (inputs.tracking && inputs.tracking.value ? inputs.tracking.value : "bon-zr-express").replace(/[^a-zA-Z0-9_-]/g, "_");
+
+      return "<!DOCTYPE html>\n<html lang=\"fr\">\n<head>\n<meta charset=\"UTF-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=5.0\" />\n<title>Bon de livraison ZR Express - A5 (2 Copies)</title>\n<style>\n" + printStyles + "\nhtml, body { background: #eef1f5 !important; padding: 0 !important; margin: 0 !important; width: 100% !important; overflow-x: hidden !important; display: block !important; }\n.apk-bar { direction: rtl; display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; padding: 8px; background: #ffffff; border-bottom: 1px solid #d0d5dd; position: sticky; top: 0; z-index: 20; }\n.apk-bar button { padding: 8px 12px; border-radius: 7px; border: 1px solid #111; background: #111; color: #fff; font-weight: 700; font-size: 12.5px; cursor: pointer; }\n.apk-bar button.sec { background: #fff; color: #111; }\n.preview-wrap { width: 100%; overflow: hidden; display: flex; justify-content: center; padding: 8px 0; }\n.preview-scaler { width: 1122px; transform-origin: top center; flex-shrink: 0; }\n.preview-scaler .a5-sheet { width: 1122px !important; height: 790px !important; margin: 0 auto !important; padding: 6px !important; box-shadow: 0 4px 18px rgba(0,0,0,0.12) !important; grid-template-columns: 1fr 8px 1fr !important; }\n@media print { .apk-bar { display: none !important; } .preview-wrap { padding: 0 !important; display: block !important; } .preview-scaler { transform: none !important; width: 100% !important; height: auto !important; } .preview-scaler .a5-sheet { width: 210mm !important; height: 145mm !important; margin: 1.5mm auto !important; padding: 0 !important; box-shadow: none !important; grid-template-columns: 1fr 2mm 1fr !important; } }\n</style>\n</head>\n<body>\n<div class=\"apk-bar\"><button type=\"button\" onclick=\"window.print()\">🖨️ طباعة / حفظ PDF</button><button type=\"button\" class=\"sec\" onclick=\"savePreviewHtml()\">💾 حفظ ملف على الهاتف</button><button type=\"button\" class=\"sec\" onclick=\"window.close()\">إغلاق المعاينة</button></div>\n<div class=\"preview-wrap\" id=\"pWrap\"><div class=\"preview-scaler\" id=\"pScaler\">" + sheetClone.outerHTML + "</div></div>\n<script>\nfunction scalePreview() { var w = document.getElementById('pWrap'); var sc = document.getElementById('pScaler'); var sh = sc ? sc.querySelector('.a5-sheet') : null; if (!w || !sc || !sh) return; var avail = w.clientWidth || window.innerWidth || 360; var ratio = avail < 1122 ? Math.max(0.2, avail / 1122) : 1; sc.style.transform = 'scale(' + ratio + ')'; w.style.height = (Math.ceil((sh.offsetHeight || 790) * ratio) + 12) + 'px'; }\nfunction savePreviewHtml() { try { if (window.AndroidPrint && typeof window.AndroidPrint.saveHtml === 'function') { window.AndroidPrint.saveHtml(document.documentElement.outerHTML, '" + trackingSafe + ".html'); return; } } catch(e) {} try { var blob = new Blob([document.documentElement.outerHTML], { type: 'text/html;charset=utf-8' }); var url = URL.createObjectURL(blob); var a = document.createElement('a'); a.href = url; a.download = '" + trackingSafe + ".html'; document.body.appendChild(a); a.click(); setTimeout(function(){ document.body.removeChild(a); URL.revokeObjectURL(url); }, 400); } catch(e) { alert('للحفظ كـ PDF في الهاتف، اضغط على «طباعة / حفظ PDF» ثم اختر Save as PDF من قائمة الطباعة.'); } }\nwindow.addEventListener('resize', scalePreview); window.addEventListener('orientationchange', function(){ setTimeout(scalePreview, 120); }); if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', function(){ setTimeout(scalePreview, 60); }); } else { setTimeout(scalePreview, 60); }\n<\/script>\n</body>\n</html>";
     }
 
     function openPrintableSnapshot() {
@@ -1682,6 +1685,42 @@
       clearCustomImage("barcode");
       clearCustomImage("qr");
       syncData(false);
+    }
+
+
+    function saveCurrentInvoiceFile() {
+      const htmlContent = buildStandaloneA5Html();
+      const trackingSafe = (inputs.tracking && inputs.tracking.value ? inputs.tracking.value : "bon-zr-express").replace(/[^a-zA-Z0-9_-]/g, "_");
+      try {
+        if (window.AndroidPrint && typeof window.AndroidPrint.saveHtml === "function") {
+          window.AndroidPrint.saveHtml(htmlContent, trackingSafe + ".html");
+          return;
+        }
+        if (window.ReactNativeWebView && typeof window.ReactNativeWebView.postMessage === "function") {
+          window.ReactNativeWebView.postMessage(JSON.stringify({
+            type: "SAVE_INVOICE_HTML",
+            filename: trackingSafe + ".html",
+            html: htmlContent
+          }));
+        }
+      } catch (e) {}
+
+      try {
+        const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = trackingSafe + ".html";
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => {
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }, 400);
+        showStatusNote("تم طلب حفظ الملف («" + trackingSafe + ".html»). إذا لم يبدأ التنزيل داخل التطبيق، افتح المعاينة واضغط «طباعة / حفظ PDF» أو فعّل DownloadListener في WebView.");
+      } catch (e) {
+        openPrintableSnapshot();
+      }
     }
 
     function initApp() {

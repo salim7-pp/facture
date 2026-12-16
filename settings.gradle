@@ -11,5 +11,5 @@ dependencyResolutionManagement {
         mavenCentral()
     }
 }
-rootProject.name = "zr-express-a5-duplicate-full-apk-1"
+rootProject.name = "zr-express-a5-duplicate-full-apk-2"
 include ':app'
