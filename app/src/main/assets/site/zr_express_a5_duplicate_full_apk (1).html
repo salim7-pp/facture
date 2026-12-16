@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
   <title>2 Copies - Bon de livraison ZR Express (A5)</title>
   <style>
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -702,11 +703,11 @@
         font-size: 8.5px !important;
       }
     }
+  
   </style>
 </head>
 <body>
-
-  <div class="toolbar">
+<div class="toolbar">
     <button type="button" onclick="triggerApkSafePrint()">🖨️ طباعة نسختين A5</button>
     <button type="button" class="secondary" onclick="openPrintableSnapshot()">📄 معاينة / حفظ PDF</button>
     <button type="button" class="secondary" onclick="toggleEdit()">✏️ تعديل الفاتورة</button>
@@ -1035,8 +1036,8 @@
       </div>
     </div>
   </div>
-
   <script>
+
     const defaultData = {
       client: "سليم بوزناد",
       tel: "0661 17 32 56",
@@ -1107,6 +1108,15 @@
       wilaya: document.getElementById("in-wilaya")
     };
 
+    function sanitizeImageSrc(srcVal) {
+      if (!srcVal || typeof srcVal !== "string") return "";
+      const trimmed = srcVal.trim();
+      if (trimmed.startsWith("data:image/") || trimmed.startsWith("blob:") || trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+        return trimmed;
+      }
+      return "";
+    }
+
     function showStatusNote(msg) {
       const el = document.getElementById("statusNote");
       if (!el) return;
@@ -1116,11 +1126,13 @@
 
     function isAndroidWebView() {
       const ua = navigator.userAgent || "";
-      return /Android/i.test(ua) && (/wv/i.test(ua) || !/Chrome\/|Firefox\/|OPR\//i.test(ua));
+      return /Android/i.test(ua) && (/wv/i.test(ua) || !/Chrome\/|Firefox\/|OPR\//i.test(ua));
     }
 
     function buildStandaloneA5Html() {
-      const sheetClone = document.getElementById("a5Sheet").cloneNode(true);
+      const sheetEl = document.getElementById("a5Sheet");
+      if (!sheetEl) return "";
+      const sheetClone = sheetEl.cloneNode(true);
       const safeLogo = sanitizeImageSrc(customImages.logo);
       if (safeLogo) {
         sheetClone.querySelectorAll(".default-logo-svg").forEach(el => {
@@ -1154,82 +1166,36 @@
           origCanvas.remove();
           return;
         }
-        const img = document.createElement("img");
-        img.src = origCanvas.toDataURL("image/png");
-        img.alt = "Code";
-        img.style.width = origCanvas.style.width || "100%";
-        img.style.height = origCanvas.style.height || "100%";
-        img.style.objectFit = "contain";
-        img.style.display = "block";
-        origCanvas.replaceWith(img);
+        try {
+          const img = document.createElement("img");
+          img.src = origCanvas.toDataURL("image/png");
+          img.alt = "Code";
+          img.style.width = origCanvas.style.width || "100%";
+          img.style.height = origCanvas.style.height || "100%";
+          img.style.objectFit = "contain";
+          img.style.display = "block";
+          origCanvas.replaceWith(img);
+        } catch (err) {
+          origCanvas.remove();
+        }
       });
 
       const printStyles = Array.from(document.querySelectorAll("style"))
-        .map(s => s.textContent)
-        .join("
-");
+        .map(s => s.textContent || "")
+        .join("\n");
 
-      return `<!DOCTYPE html>
-<html lang="fr">
-<head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bon de livraison ZR Express - A5 (2 Copies)</title>
-  <style>
-    ${printStyles}
-    body {
-      background: #fff !important;
-      padding: 0 !important;
-      margin: 0 !important;
-      display: block !important;
-    }
-    .apk-bar {
-      direction: rtl;
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-      padding: 8px;
-      background: #f4f5f7;
-      border-bottom: 1px solid #ccc;
-    }
-    .apk-bar button {
-      padding: 8px 14px;
-      border-radius: 7px;
-      border: 1px solid #111;
-      background: #111;
-      color: #fff;
-      font-weight: 700;
-      cursor: pointer;
-    }
-    .apk-bar button.sec {
-      background: #fff;
-      color: #111;
-    }
-    .a5-sheet {
-      width: 210mm !important;
-      height: 145mm !important;
-      margin: 1.5mm auto !important;
-      padding: 0 !important;
-      box-shadow: none !important;
-      grid-template-columns: 1fr 2mm 1fr !important;
-    }
-    @media print {
-      .apk-bar { display: none !important; }
-    }
-  </style>
-</head>
-<body>
-  <div class="apk-bar">
-    <button type="button" onclick="window.print()">🖨️ طباعة الآن</button>
-    <button type="button" class="sec" onclick="window.close()">إغلاق المعاينة</button>
-  </div>
-  ${sheetClone.outerHTML}
-</body>
-</html>`;
+      return "<!DOCTYPE html>\n<html lang=\"fr\">\n<head>\n<meta charset=\"UTF-8\" />\n<meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n<title>Bon de livraison ZR Express - A5 (2 Copies)</title>\n<style>\n" + printStyles + "\nbody { background: #fff !important; padding: 0 !important; margin: 0 !important; display: block !important; }\n.apk-bar { direction: rtl; display: flex; gap: 8px; justify-content: center; padding: 8px; background: #f4f5f7; border-bottom: 1px solid #ccc; }\n.apk-bar button { padding: 8px 14px; border-radius: 7px; border: 1px solid #111; background: #111; color: #fff; font-weight: 700; cursor: pointer; }\n.apk-bar button.sec { background: #fff; color: #111; }\n.a5-sheet { width: 210mm !important; height: 145mm !important; margin: 1.5mm auto !important; padding: 0 !important; box-shadow: none !important; grid-template-columns: 1fr 2mm 1fr !important; }\n@media print { .apk-bar { display: none !important; } }\n</style>\n</head>\n<body>\n<div class=\"apk-bar\"><button type=\"button\" onclick=\"window.print()\">🖨️ طباعة الآن</button><button type=\"button\" class=\"sec\" onclick=\"window.close()\">إغلاق المعاينة</button></div>\n" + sheetClone.outerHTML + "\n</body>\n</html>";
     }
 
     function openPrintableSnapshot() {
       const htmlContent = buildStandaloneA5Html();
+      try {
+        if (window.AndroidPrint && typeof window.AndroidPrint.previewHtml === "function") {
+          window.AndroidPrint.previewHtml(htmlContent);
+          return;
+        }
+      } catch (e) {}
+
       try {
         const blob = new Blob([htmlContent], { type: "text/html;charset=utf-8" });
         const url = URL.createObjectURL(blob);
@@ -1250,14 +1216,16 @@
         return;
       }
 
-      showStatusNote("تعذّر فتح نافذة معاينة جديدة داخل التطبيق؛ تأكد من السماح بالنوافذ المنبثقة (Popups) في إعدادات WebView أو استخدم الطباعة المباشرة.");
+      showStatusNote("تعذّر فتح نافذة معاينة جديدة داخل التطبيق؛ تأكد من السماح بالنوافذ المنبثقة (Popups) أو استخدم زر الطباعة المباشرة.");
     }
 
     function triggerApkSafePrint() {
-      // 1) جسر مخصص إذا كان التطبيق الأصلي (Android / Kotlin / Java / Kodular / Thunkable) يعرّف واجهة طباعة
       try {
         if (window.AndroidPrint && typeof window.AndroidPrint.printHtml === "function") {
-          window.AndroidPrint.printHtml(buildStandaloneA5Html()); if (typeof window.AndroidPrint.setLogo === "function" && customImages.logo) { window.AndroidPrint.setLogo(customImages.logo); }
+          window.AndroidPrint.printHtml(buildStandaloneA5Html());
+          if (typeof window.AndroidPrint.setLogo === "function" && customImages.logo) {
+            window.AndroidPrint.setLogo(customImages.logo);
+          }
           return;
         }
         if (window.Android && typeof window.Android.printInvoice === "function") {
@@ -1275,16 +1243,14 @@
         }
       } catch (e) {}
 
-      // 2) محاولة الطباعة القياسية المباشرة
       try {
         window.print();
       } catch (e) {}
 
-      // 3) في حال كان التطبيق داخل WebView على أندرويد ولا يستجيب لـ window.print() تلقائياً، افتح نسخة جاهزة للطباعة / PDF
       if (isAndroidWebView()) {
         setTimeout(() => {
           openPrintableSnapshot();
-          showStatusNote("تم فتح نسخة A5 جاهزة للطباعة أو الحفظ كـ PDF لأن بعض حاويات WebView في تطبيقات APK تتطلب فتح معاينة مستقلة أو ربط PrintManager.");
+          showStatusNote("تم فتح نسخة A5 جاهزة للطباعة أو الحفظ كـ PDF.");
         }, 350);
       }
     }
@@ -1295,17 +1261,17 @@
       const sheet = document.getElementById("a5Sheet");
       if (!wrapper || !scaler || !sheet) return;
 
-      const availableWidth = wrapper.clientWidth;
+      const availableWidth = wrapper.clientWidth || window.innerWidth || 360;
       const baseWidth = 1122;
-      const scale = availableWidth < baseWidth ? (availableWidth / baseWidth) : 1;
+      const scale = availableWidth < baseWidth ? Math.max(0.2, availableWidth / baseWidth) : 1;
 
-      scaler.style.transform = `scale(${scale})`;
-      const naturalHeight = sheet.offsetHeight;
-      wrapper.style.height = `${Math.ceil(naturalHeight * scale) + 4}px`;
+      scaler.style.transform = "scale(" + scale + ")";
+      const naturalHeight = sheet.offsetHeight || 790;
+      wrapper.style.height = (Math.ceil(naturalHeight * scale) + 4) + "px";
     }
 
     window.addEventListener("resize", fitSheetToScreen);
-    window.addEventListener("orientationchange", () => setTimeout(fitSheetToScreen, 120));
+    window.addEventListener("orientationchange", () => setTimeout(fitSheetToScreen, 150));
 
     function formatDA(num) {
       const val = Math.round(Number(num) || 0);
@@ -1329,11 +1295,11 @@
       inputs.qty.value = data.qty;
       inputs.price.value = data.price;
       inputs.amount.value = data.amount;
-      inputs.wilaya.value = `${data.wilayaNum} - ${data.wilayaName}`;
+      inputs.wilaya.value = data.wilayaNum + " - " + data.wilayaName;
     }
 
     function generateNewTrackingBarcode() {
-      const rawW = inputs.wilaya.value.trim();
+      const rawW = (inputs.wilaya.value || "").trim();
       const m = rawW.match(/^(\d+)/);
       const wCode = (m ? m[1] : "06").padStart(2, "0");
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -1341,63 +1307,18 @@
       for (let i = 0; i < 9; i++) {
         mid += chars.charAt(Math.floor(Math.random() * chars.length));
       }
-      inputs.tracking.value = `${wCode}-${mid}-ZR`;
+      inputs.tracking.value = wCode + "-" + mid + "-ZR";
       clearCustomImage("barcode");
       clearCustomImage("qr");
       syncData(false);
     }
 
-
-    function sanitizeImageSrc(srcVal) {
-      if (!srcVal || typeof srcVal !== "string") return "";
-      const trimmed = srcVal.trim();
-      if (trimmed.startsWith("data:image/") || trimmed.startsWith("blob:") || trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
-        return trimmed;
-      }
-      return "";
-    }
-
-    function snapshotCurrentStateToObject(includeSnapshotDom = false) {
-      const state = {
-        data: {
-          client: inputs.client.value,
-          tel: inputs.tel.value,
-          address: inputs.address.value,
-          depEn: inputs.depEn.value,
-          depAr: inputs.depAr.value,
-          livEn: inputs.livEn.value,
-          livAr: inputs.livAr.value,
-          type: inputs.type.value,
-          tracking: inputs.tracking.value,
-          merchant: inputs.merchant.value,
-          aftersale: inputs.aftersale.value,
-          date: inputs.date.value,
-          product: inputs.product.value,
-          qty: inputs.qty.value,
-          price: inputs.price.value,
-          amount: inputs.amount.value,
-          wilaya: inputs.wilaya.value
-        },
-        customImages: {
-          logo: sanitizeImageSrc(customImages.logo),
-          barcode: sanitizeImageSrc(customImages.barcode),
-          qr: sanitizeImageSrc(customImages.qr)
-        }
-      };
-      if (includeSnapshotDom) {
-        state.html = buildStandaloneA5Html();
-      }
-      return state;
-    }
-
     function handleCustomImage(event, type) {
-      const file = event.target.files && event.target.files[0];
+      const file = event && event.target && event.target.files && event.target.files[0];
       if (!file) return;
-      const reader = new FileReader();
-      reader.onload = function(e) {
-        const rawDataUrl = e.target.result;
-        if (!rawDataUrl || typeof rawDataUrl !== "string") return;
 
+      const finalizeImage = (dataUrl) => {
+        if (!dataUrl || typeof dataUrl !== "string") return;
         const img = new Image();
         img.onload = function() {
           try {
@@ -1420,26 +1341,51 @@
             ctx.drawImage(img, 0, 0, w, h);
             customImages[type] = c.toDataURL("image/png");
           } catch (err) {
-            customImages[type] = rawDataUrl;
+            customImages[type] = dataUrl;
           }
           applyCustomVisuals();
           syncData(false);
         };
         img.onerror = function() {
-          customImages[type] = rawDataUrl;
+          customImages[type] = dataUrl;
           applyCustomVisuals();
           syncData(false);
         };
-        img.src = rawDataUrl;
+        img.src = dataUrl;
       };
-      reader.readAsDataURL(file);
+
+      try {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          finalizeImage(e && e.target ? e.target.result : "");
+        };
+        reader.onerror = function() {
+          if (window.URL && typeof window.URL.createObjectURL === "function") {
+            finalizeImage(window.URL.createObjectURL(file));
+          }
+        };
+        reader.readAsDataURL(file);
+      } catch (e) {
+        if (window.URL && typeof window.URL.createObjectURL === "function") {
+          finalizeImage(window.URL.createObjectURL(file));
+        }
+      }
     }
 
     function clearCustomImage(type) {
       customImages[type] = null;
-      if (type === "logo") document.getElementById("in-logo-file").value = "";
-      if (type === "barcode") document.getElementById("in-barcode-file").value = "";
-      if (type === "qr") document.getElementById("in-qr-file").value = "";
+      if (type === "logo") {
+        const el = document.getElementById("in-logo-file");
+        if (el) el.value = "";
+      }
+      if (type === "barcode") {
+        const el = document.getElementById("in-barcode-file");
+        if (el) el.value = "";
+      }
+      if (type === "qr") {
+        const el = document.getElementById("in-qr-file");
+        if (el) el.value = "";
+      }
       applyCustomVisuals();
       syncData(false);
     }
@@ -1463,6 +1409,7 @@
       document.querySelectorAll(".label-card").forEach(card => {
         const qrCanvas = card.querySelector(".qr-canvas");
         const qrImg = card.querySelector(".qr-custom-img");
+        if (!qrCanvas || !qrImg) return;
         if (safeQr) {
           qrCanvas.style.display = "none";
           qrImg.src = safeQr;
@@ -1604,6 +1551,7 @@
 
       document.querySelectorAll(".qr-canvas").forEach(canvas => {
         const ctx = canvas.getContext("2d");
+        if (!ctx) return;
         const cell = canvas.width / total;
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1645,10 +1593,11 @@
       document.querySelectorAll(".label-card").forEach(card => {
         const container = card.querySelector(".barcode-bars");
         const codeEl = card.querySelector(".barcode-code");
-        codeEl.textContent = cleanText;
+        if (codeEl) codeEl.textContent = cleanText;
+        if (!container) return;
 
         if (customImages.barcode) {
-          container.innerHTML = `<img src="${customImages.barcode}" alt="Barcode" />`;
+          container.innerHTML = "<img src=\"" + customImages.barcode + "\" alt=\"Barcode\" />";
           return;
         }
 
@@ -1659,6 +1608,7 @@
         container.appendChild(canvas);
 
         const ctx = canvas.getContext("2d");
+        if (!ctx) return;
         ctx.fillStyle = "#ffffff";
         ctx.fillRect(0, 0, canvas.width, canvas.height);
 
@@ -1705,23 +1655,24 @@
       setClassText(".out-qty", inputs.qty.value);
       setClassText(".out-amount", inputs.amount.value);
 
-      const rawW = inputs.wilaya.value.trim();
+      const rawW = (inputs.wilaya.value || "").trim();
       const m = rawW.match(/^(\d+)\s*[-–]?\s*(.*)$/);
       const wNum = m ? m[1] : rawW;
       const wName = m && m[2] ? m[2] : "";
       setClassText(".out-wilaya-num", wNum);
       setClassText(".out-wilaya-name", wName);
 
-      setClassText(".out-side", `${inputs.type.value || "SD"} / ${wNum || "06"} / مكتب بجاية / STD`);
+      setClassText(".out-side", (inputs.type.value || "SD") + " / " + (wNum || "06") + " / مكتب بجاية / STD");
 
-      const qrPayload = `${inputs.tracking.value}|${inputs.client.value}|${inputs.tel.value}|${inputs.amount.value}`;
+      const qrPayload = (inputs.tracking.value || "") + "|" + (inputs.client.value || "") + "|" + (inputs.tel.value || "") + "|" + (inputs.amount.value || "");
       drawQRAll(qrPayload);
       drawBarcodeAll(inputs.tracking.value || "06-DBAUE0O85J-ZR");
       fitSheetToScreen();
     }
 
     function toggleEdit() {
-      document.getElementById("editPanel").classList.toggle("active");
+      const panel = document.getElementById("editPanel");
+      if (panel) panel.classList.toggle("active");
       fitSheetToScreen();
     }
 
@@ -1733,9 +1684,19 @@
       syncData(false);
     }
 
-    loadIntoInputs(defaultData);
-    applyCustomVisuals();
-    syncData(false);
+    function initApp() {
+      loadIntoInputs(defaultData);
+      applyCustomVisuals();
+      syncData(false);
+      setTimeout(fitSheetToScreen, 100);
+    }
+
+    if (document.readyState === "loading") {
+      document.addEventListener("DOMContentLoaded", initApp);
+    } else {
+      initApp();
+    }
+
   </script>
 </body>
 </html>
